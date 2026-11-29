@@ -41,6 +41,8 @@ def test_parse_code_returns_nameplate_and_words() -> None:
         "7-guitar-orbit ",
         " 7-guitar-orbit",
         "7-Guitar-orbit",
+        "0-guitar-orbit",
+        "07-guitar-orbit",
     ),
 )
 def test_parse_code_rejects_invalid_input(code: str) -> None:
@@ -48,7 +50,7 @@ def test_parse_code_rejects_invalid_input(code: str) -> None:
         wordlist.parse_code(code)
 
 
-@pytest.mark.parametrize("nameplate", ("", "-1", "７", "room"))
-def test_generate_code_rejects_non_ascii_numeric_nameplate(nameplate: str) -> None:
-    with pytest.raises(ValueError, match="ASCII digits"):
+@pytest.mark.parametrize("nameplate", ("", "-1", "0", "07", "７", "room"))
+def test_generate_code_rejects_bad_nameplate(nameplate: str) -> None:
+    with pytest.raises(ValueError, match="number from 1"):
         wordlist.generate_code(nameplate)

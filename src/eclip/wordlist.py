@@ -5,8 +5,8 @@ import secrets
 
 WORDLIST: tuple[str, ...] = tuple(
     """
-    acorn actor adapt admire adobe adopt alarm album
-    alert alpine apex anchor angel ankle answer
+    acorn actor adapt admire adobe jigsaw alarm album
+    alert alpine apex anchor angel kettle answer
     apron arcade arch argue armor artist aspect atlas
     attic audio august awake axiom azure badge bagel
     bamboo banner basket beacon beetle bench berry bicycle
@@ -16,7 +16,7 @@ WORDLIST: tuple[str, ...] = tuple(
     carbon carpet castle cedar celery cement center cereal
     chalk chance chapel chimney circle citrus clever cliff
     clover cobalt coffee goblet
-    daring daylight dealer debris decade delta dentist desert
+    daring daylight dealer debris decade delta dentist meadow
     device diamond dinner dolphin donkey dragon drawer drizzle
     dumpling dune eagle earth echo elbow elder envelope
     engine falcon family fender fern fever fiddle filter
@@ -30,36 +30,34 @@ WORDLIST: tuple[str, ...] = tuple(
     pebble pepper person picnic pillow pilot pine planet
     plasma plastic plateau pocket pollen pony popcorn portrait
     prayer present prism pumpkin purple quartz rabbit
-    racket radar radio ragtime rainbow railroad raisin raven
+    racket radar magnet ragtime rainbow railroad raisin raven
     recipe record redwood region ribbon river rocket rooftop
     satin sauna saucer science scooter season shadow shelter
     sheriff shuttle signal silver simple sketch skillet slumber
     tablet talent tandem target tennis thunder tiger timber
     toaster topic tortoise traffic travel trumpet tulip
     turkey twilight umbrella uphill unique vacuum otter vanish
-    velvet vessel victory village violet violin visitor vivid
+    velvet vessel victory village violet lemon visitor vivid
     volcano wagon walnut wander waterfall weasel wedding wrench
     """.split()
 )
 
 _WORD_SET = frozenset(WORDLIST)
-_CODE_PATTERN = re.compile(r"([0-9]+)-([a-z]+)-([a-z]+)")
+_NAMEPLATE = "[1-9][0-9]*"  # PROTOCOL.md: a decimal string from "1"
+_CODE_PATTERN = re.compile(rf"({_NAMEPLATE})-([a-z]+)-([a-z]+)")
 
 
 def generate_code(nameplate: str | int) -> str:
     """Return a nameplate and two independently chosen words."""
     nameplate_text = str(nameplate)
-    if not nameplate_text.isascii() or not nameplate_text.isdigit():
-        raise ValueError("nameplate must contain only ASCII digits")
+    if re.fullmatch(_NAMEPLATE, nameplate_text) is None:
+        raise ValueError("nameplate must be a number from 1 up")
 
     return f"{nameplate_text}-{secrets.choice(WORDLIST)}-{secrets.choice(WORDLIST)}"
 
 
 def parse_code(code: str) -> tuple[str, str, str]:
     """Return the nameplate and two words from a pairing code."""
-    if not isinstance(code, str):
-        raise ValueError("code must have the form '<nameplate>-<word>-<word>'")
-
     match = _CODE_PATTERN.fullmatch(code)
     if match is None:
         raise ValueError("code must have the form '<nameplate>-<word>-<word>'")
