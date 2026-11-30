@@ -9,7 +9,6 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from spake2 import SPAKE2_A, SPAKE2_B
 
-from . import protocol
 from .wordlist import parse_code
 
 _SENDER_ID = b"eclip sender"
@@ -39,17 +38,15 @@ class PakeSession:
                 idA=_SENDER_ID,
                 idB=_RECEIVER_ID,
             )
-        elif role is Role.RECEIVER:
+        else:
             self._session = SPAKE2_B(
                 password,
                 idA=_SENDER_ID,
                 idB=_RECEIVER_ID,
             )
-        else:
-            raise ValueError("role must be sender or receiver")
 
         self.role = role
-        self._salt = f"eclip/v{protocol.VERSION}/{nameplate}".encode("ascii")
+        self._salt = f"eclip/v2/{nameplate}".encode("ascii")
         self._started = False
         self._keys: PakeKeys | None = None
 

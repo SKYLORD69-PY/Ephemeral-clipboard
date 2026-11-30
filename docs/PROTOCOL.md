@@ -50,13 +50,13 @@ Each client message has an `action` field.
 {"action": "message", "payload": "<base64>", "payloadType": "pake"}
 ```
 
-`pake-failed` reports that peer key confirmation did not match. Only the receiver can report a failed attempt. The relay allows three failed attempts per room; the third closes the room and both connections.
+`pake-failed` reports a failed attempt. Only the sender can report it, because a person who guesses codes joins as the receiver and would never report. The sender sends `pake-failed` for each SPAKE2 run that ends without a valid confirmation from the receiver. It sends it before it starts the next run. If no receiver joined yet, the relay replies `no-receiver-yet` and does not count it. The relay allows three failed attempts per room. The third closes the room and both connections.
 
 ```json
 {"action": "pake-failed", "version": 2}
 ```
 
-For the first two attempts, both clients receive `attempt-failed` with the number of attempts remaining. For the third attempt, both receive `too-many-attempts` and the room closes.
+For the first two attempts, both clients receive `attempt-failed` with the number of attempts remaining. Both clients then drop their SPAKE2 sessions and start again at step 1 of the end-to-end messages, on the same connections. A disconnect deletes the room. For the third attempt, both receive `too-many-attempts` and the room closes.
 
 ## Relay messages
 
@@ -66,7 +66,7 @@ Each relay message has a `type` field.
 - `joined`: `{"type": "joined"}`. The relay sends it to the receiver after a `join`.
 - `receiver-ready`: `{"type": "receiver-ready"}`. The relay sends it to the sender when a receiver joins.
 - `message`: `{"type": "message", "payload": ..., "payloadType": "..."}`. This is a message from the other member of the room.
-- `attempt-failed`: `{"type": "attempt-failed", "remaining": 2, "version": 2}`. The receiver's key confirmation failed; the room remains available for another attempt.
+- `attempt-failed`: `{"type": "attempt-failed", "remaining": 2, "version": 2}`. A key confirmation failed. The room stays open for another attempt.
 - `error`: `{"type": "error", "error": "room-full", "version": 2}`. The `error` field holds one of the codes below.
 
 ## Error codes
@@ -85,7 +85,7 @@ After most errors, the connection stays open and the client can try again. After
 - `no-receiver-yet`: the sender sent `message` before a receiver joined.
 - `too-many-connections`: the IP address has too many open connections.
 - `expired`: the connection reached the end of its lifetime.
-- `too-many-attempts`: the receiver reported three failed key confirmations; the relay closes the room.
+- `too-many-attempts`: the sender reported three failed attempts. The relay closes the room.
 
 ## Room lifecycle
 
@@ -101,7 +101,7 @@ The relay deletes a room in these cases:
 - The sender sends a `message` with `payloadType` set to `"payload"`. The relay forwards it first. A receiver message with this `payloadType` is forwarded, and the room stays.
 - A member disconnects.
 - The connection of a member reaches the end of its lifetime. Both members get the error `expired`.
-- The receiver reports three failed key confirmations. Both members get `too-many-attempts`.
+- The sender reports three failed attempts. Both members get `too-many-attempts`.
 
 When the relay deletes a room, it closes both connections with close code 1000.
 
@@ -126,7 +126,7 @@ The two words in the code are the SPAKE2 password; the nameplate is not secret a
 
 Each side derives two independent 32-byte keys from the SPAKE2 shared secret using HKDF-SHA256. Both use the salt `eclip/v2/<nameplate>`. The payload-key info is `eclip/v2/payload-key`; the confirmation-key info is `eclip/v2/confirmation-key`.
 
-A confirmation is HMAC-SHA256 over `eclip/v2/key-confirmation/<role>`, using the confirmation key. The role is `sender` or `receiver`; peers verify the other role's confirmation with a constant-time comparison. Confirmation values are base64-encoded in the `payload` field. A mismatched confirmation must cause the receiver to send `pake-failed` and must never result in a payload being sent.
+A confirmation is HMAC-SHA256 over `eclip/v2/key-confirmation/<role>`, using the confirmation key. The role is `sender` or `receiver`; peers verify the other role's confirmation with a constant-time comparison. Confirmation values are base64-encoded in the `payload` field. A client never sends a payload after a confirmation that does not match. The receiver still sends its own confirmation, so that the sender sees the failure and sends `pake-failed`.
 
 The relay sees only SPAKE2 messages and confirmation MACs. It does not get the password or a verifier that permits an offline dictionary check.
 

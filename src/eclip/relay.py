@@ -168,8 +168,12 @@ class Relay:
                 return
 
             room = self.rooms[member_nameplate]
-            if websocket is not room.receiver:
+            # The guesser is the receiver, so only the sender's report can count guesses.
+            if websocket is not room.sender:
                 await _error(websocket, Error.NOT_IN_ROOM)
+                return
+            if room.receiver is None:
+                await _error(websocket, Error.NO_RECEIVER_YET)
                 return
 
             room.failed_attempts += 1
@@ -185,7 +189,7 @@ class Relay:
                 }
             )
             await websocket.send(notice)
-            await room.sender.send(notice)
+            await room.receiver.send(notice)
             return
 
         await _error(websocket, Error.UNKNOWN_ACTION)

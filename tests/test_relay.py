@@ -201,16 +201,20 @@ async def test_third_failed_pake_attempt_closes_room(
     relay, url = relay_url
     async with websockets.connect(url) as sender, websockets.connect(url) as receiver:
         nameplate = await claim(sender)
+        assert (await ask(sender, action="pake-failed", version=VERSION))[
+            "error"
+        ] == "no-receiver-yet"
         await ask(receiver, action="join", nameplate=nameplate, version=VERSION)
         await sender.recv()
 
-        assert (await ask(sender, action="pake-failed", nameplate=nameplate, version=VERSION))[
+        # The receiver is the side that guesses, so its reports must not count.
+        assert (await ask(receiver, action="pake-failed", version=VERSION))[
             "error"
         ] == "not-in-room"
         assert relay.rooms[nameplate].failed_attempts == 0
 
         for remaining in (2, 1):
-            await receiver.send(json.dumps({"action": "pake-failed", "version": VERSION}))
+            await sender.send(json.dumps({"action": "pake-failed", "version": VERSION}))
             assert json.loads(await receiver.recv()) == {
                 "type": "attempt-failed",
                 "remaining": remaining,
@@ -222,7 +226,7 @@ async def test_third_failed_pake_attempt_closes_room(
                 "version": VERSION,
             }
 
-        await receiver.send(json.dumps({"action": "pake-failed", "version": VERSION}))
+        await sender.send(json.dumps({"action": "pake-failed", "version": VERSION}))
         assert json.loads(await receiver.recv())["error"] == "too-many-attempts"
         assert json.loads(await sender.recv())["error"] == "too-many-attempts"
         await asyncio.gather(receiver.wait_closed(), sender.wait_closed())
