@@ -1,6 +1,6 @@
 # Ephemeral Clipboard protocol
 
-Protocol version 1.
+Protocol version 2.
 
 This document describes the messages between an `eclip` client and the relay. The relay code is in `src/eclip/relay.py`. The version, the frame limit and the error codes are in `src/eclip/protocol.py`. The relay and the client import them from there.
 
@@ -22,7 +22,7 @@ The secret travels base64-encoded inside the envelope. Base64 makes data one thi
 
 ## Versions
 
-The current version is 1. Each `claim` and each `join` must contain `"version": 1` as a JSON integer. If the version is missing or different, the relay replies with the error `unsupported-version`.
+The current version is 2. Each `claim`, `join` and `pake-failed` must contain `"version": 2` as a JSON integer. If the version is missing or different, the relay replies with the error `unsupported-version`.
 
 Each error message from the relay contains the version that the relay speaks. A client can use it to tell the user to update.
 
@@ -50,6 +50,14 @@ Each client message has an `action` field.
 {"action": "message", "payload": "<base64>", "payloadType": "pake"}
 ```
 
+`pake-failed` reports that peer key confirmation did not match. Only the receiver can report a failed attempt. The relay allows three failed attempts per room; the third closes the room and both connections.
+
+```json
+{"action": "pake-failed", "version": 2}
+```
+
+For the first two attempts, both clients receive `attempt-failed` with the number of attempts remaining. For the third attempt, both receive `too-many-attempts` and the room closes.
+
 ## Relay messages
 
 Each relay message has a `type` field.
@@ -58,11 +66,12 @@ Each relay message has a `type` field.
 - `joined`: `{"type": "joined"}`. The relay sends it to the receiver after a `join`.
 - `receiver-ready`: `{"type": "receiver-ready"}`. The relay sends it to the sender when a receiver joins.
 - `message`: `{"type": "message", "payload": ..., "payloadType": "..."}`. This is a message from the other member of the room.
-- `error`: `{"type": "error", "error": "room-full", "version": 1}`. The `error` field holds one of the codes below.
+- `attempt-failed`: `{"type": "attempt-failed", "remaining": 2, "version": 2}`. The receiver's key confirmation failed; the room remains available for another attempt.
+- `error`: `{"type": "error", "error": "room-full", "version": 2}`. The `error` field holds one of the codes below.
 
 ## Error codes
 
-After most errors, the connection stays open and the client can try again. After `too-many-connections` and `expired`, the relay closes the connection.
+After most errors, the connection stays open and the client can try again. After `too-many-connections`, `expired` and `too-many-attempts`, the relay closes the connection.
 
 - `invalid-json`: the frame is not valid JSON. Bad UTF-8, nesting that is too deep, and numbers that are too long also give this error.
 - `invalid-message`: the JSON is not an object, `action` is not a string, or `nameplate` is present and is not a string.
@@ -76,6 +85,7 @@ After most errors, the connection stays open and the client can try again. After
 - `no-receiver-yet`: the sender sent `message` before a receiver joined.
 - `too-many-connections`: the IP address has too many open connections.
 - `expired`: the connection reached the end of its lifetime.
+- `too-many-attempts`: the receiver reported three failed key confirmations; the relay closes the room.
 
 ## Room lifecycle
 
@@ -86,11 +96,12 @@ A connection goes through these states:
 3. **Paired:** the room has a sender and a receiver. The relay forwards each `message` to the other member.
 4. **Closed:** the relay deleted the room and closed both connections.
 
-The relay deletes a room in three cases:
+The relay deletes a room in these cases:
 
 - The sender sends a `message` with `payloadType` set to `"payload"`. The relay forwards it first. A receiver message with this `payloadType` is forwarded, and the room stays.
 - A member disconnects.
 - The connection of a member reaches the end of its lifetime. Both members get the error `expired`.
+- The receiver reports three failed key confirmations. Both members get `too-many-attempts`.
 
 When the relay deletes a room, it closes both connections with close code 1000.
 
@@ -109,6 +120,16 @@ Each limit is a setting of `eclip serve`.
 - 1009: the frame is larger than the frame limit.
 - 1011: an internal error in the relay. This is a bug. Report it.
 
+## SPAKE2 and key confirmation
+
+The two words in the code are the SPAKE2 password; the nameplate is not secret and is used only to route the clients. The sender uses SPAKE2 role A with identities `eclip sender` and `eclip receiver`; the receiver uses role B with the same identities. A wrong code produces different shared secrets.
+
+Each side derives two independent 32-byte keys from the SPAKE2 shared secret using HKDF-SHA256. Both use the salt `eclip/v2/<nameplate>`. The payload-key info is `eclip/v2/payload-key`; the confirmation-key info is `eclip/v2/confirmation-key`.
+
+A confirmation is HMAC-SHA256 over `eclip/v2/key-confirmation/<role>`, using the confirmation key. The role is `sender` or `receiver`; peers verify the other role's confirmation with a constant-time comparison. Confirmation values are base64-encoded in the `payload` field. A mismatched confirmation must cause the receiver to send `pake-failed` and must never result in a payload being sent.
+
+The relay sees only SPAKE2 messages and confirmation MACs. It does not get the password or a verifier that permits an offline dictionary check.
+
 ## End-to-end messages
 
 The two clients send these messages to each other inside `message`. The relay does not read them. The order is:
@@ -121,4 +142,4 @@ The two clients send these messages to each other inside `message`. The relay do
 
 If a key confirmation fails, the client stops and sends no payload.
 
-The encoding of each field, the key derivation, the confirmation values and the nonce are not defined yet. Issue #9 (SPAKE2, HKDF and key confirmation) and issue #10 (ChaCha20-Poly1305) must add them to this section.
+Issue #10 defines the ChaCha20-Poly1305 payload envelope and nonce.

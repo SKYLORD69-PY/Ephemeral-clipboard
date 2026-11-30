@@ -153,7 +153,7 @@ async def test_large_frame_closes_connection_and_relay_keeps_serving() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("version", [None, 0, 2, True, 1.0, "1"])
+@pytest.mark.parametrize("version", [None, 0, 3, True, 1.0, "2"])
 async def test_claim_and_join_need_the_relay_version(
     relay_url: tuple[Relay, str], version: object
 ) -> None:
@@ -169,6 +169,19 @@ async def test_claim_and_join_need_the_relay_version(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("version", [None, 1, 3, True, 2.0, "2"])
+async def test_pake_failed_needs_the_relay_version(
+    relay_url: tuple[Relay, str], version: object
+) -> None:
+    _, url = relay_url
+    async with websockets.connect(url) as ws:
+        message: dict[str, Any] = {"action": "pake-failed"}
+        if version is not None:
+            message["version"] = version
+        assert (await ask(ws, **message))["error"] == "unsupported-version"
+
+
+@pytest.mark.asyncio
 async def test_third_client_is_room_full(relay_url: tuple[Relay, str]) -> None:
     _, url = relay_url
     async with websockets.connect(url) as sender, websockets.connect(url) as receiver:
@@ -179,6 +192,42 @@ async def test_third_client_is_room_full(relay_url: tuple[Relay, str]) -> None:
             assert (await ask(third, action="join", nameplate=nameplate, version=VERSION))[
                 "error"
             ] == "room-full"
+
+
+@pytest.mark.asyncio
+async def test_third_failed_pake_attempt_closes_room(
+    relay_url: tuple[Relay, str],
+) -> None:
+    relay, url = relay_url
+    async with websockets.connect(url) as sender, websockets.connect(url) as receiver:
+        nameplate = await claim(sender)
+        await ask(receiver, action="join", nameplate=nameplate, version=VERSION)
+        await sender.recv()
+
+        assert (await ask(sender, action="pake-failed", nameplate=nameplate, version=VERSION))[
+            "error"
+        ] == "not-in-room"
+        assert relay.rooms[nameplate].failed_attempts == 0
+
+        for remaining in (2, 1):
+            await receiver.send(json.dumps({"action": "pake-failed", "version": VERSION}))
+            assert json.loads(await receiver.recv()) == {
+                "type": "attempt-failed",
+                "remaining": remaining,
+                "version": VERSION,
+            }
+            assert json.loads(await sender.recv()) == {
+                "type": "attempt-failed",
+                "remaining": remaining,
+                "version": VERSION,
+            }
+
+        await receiver.send(json.dumps({"action": "pake-failed", "version": VERSION}))
+        assert json.loads(await receiver.recv())["error"] == "too-many-attempts"
+        assert json.loads(await sender.recv())["error"] == "too-many-attempts"
+        await asyncio.gather(receiver.wait_closed(), sender.wait_closed())
+        assert relay.rooms == {}
+        assert relay.connections == {}
 
 
 @pytest.mark.asyncio

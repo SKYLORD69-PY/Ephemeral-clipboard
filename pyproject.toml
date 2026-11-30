@@ -9,6 +9,8 @@ description = "Send one secret over an encrypted, one-read relay."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "cryptography>=41",
+  "spake2>=0.9",
   "websockets>=14",
 ]
 
@@ -45,3 +47,7 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["spake2"]
+ignore_missing_imports = true

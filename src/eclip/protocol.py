@@ -4,7 +4,7 @@ import json
 from enum import StrEnum
 from typing import Any
 
-VERSION = 1
+VERSION = 2
 MAX_MESSAGE = 64 * 1024  # bytes in one WebSocket frame, envelope included
 
 
@@ -20,6 +20,7 @@ class Error(StrEnum):
     NOT_IN_ROOM = "not-in-room"
     NO_RECEIVER_YET = "no-receiver-yet"
     TOO_MANY_CONNECTIONS = "too-many-connections"
+    TOO_MANY_ATTEMPTS = "too-many-attempts"
     EXPIRED = "expired"
 
 
@@ -42,6 +43,10 @@ def parse(raw: str | bytes) -> dict[str, Any] | Error:
         return Error.INVALID_MESSAGE
     version = message.get("version")
     # type() check, because True == 1 and 1.0 == 1 in Python
-    if message["action"] in ("claim", "join") and not (type(version) is int and version == VERSION):
+    if message["action"] in (
+        "claim",
+        "join",
+        "pake-failed",
+    ) and not (type(version) is int and version == VERSION):
         return Error.UNSUPPORTED_VERSION
     return message
