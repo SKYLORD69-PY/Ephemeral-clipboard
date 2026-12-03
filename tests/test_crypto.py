@@ -41,6 +41,14 @@ def test_wrong_protocol_version_is_rejected(monkeypatch: pytest.MonkeyPatch) -> 
         decrypt(key, envelope, "7")
 
 
+def test_wrong_key_is_rejected() -> None:
+    key = bytes(range(32))
+    envelope = encrypt(key, b"a secret payload", "7")
+
+    with pytest.raises(DecryptionError, match="ciphertext authentication failed"):
+        decrypt(bytes(reversed(range(32))), envelope, "7")
+
+
 def test_authentication_error_does_not_expose_plaintext_or_key() -> None:
     key = b"secret-key-material-0123456789ab"
     plaintext = b"private plaintext"
