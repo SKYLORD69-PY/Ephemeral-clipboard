@@ -1,11 +1,13 @@
 """Authenticated encryption for one payload per derived key."""
 
+import re
 import secrets
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
 
 from . import protocol
+from .wordlist import _NAMEPLATE
 
 _NONCE_LENGTH = 12
 _TAG_LENGTH = 16
@@ -16,7 +18,7 @@ class DecryptionError(ValueError):
 
 
 def _associated_data(nameplate: str) -> bytes:
-    if not nameplate.isascii() or not nameplate.isdecimal() or nameplate.startswith("0"):
+    if re.fullmatch(_NAMEPLATE, nameplate) is None:
         raise ValueError("nameplate must be a positive decimal string")
     return f"eclip/v{protocol.VERSION}/{nameplate}".encode("ascii")
 

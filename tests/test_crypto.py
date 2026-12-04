@@ -64,7 +64,7 @@ def test_authentication_error_does_not_expose_plaintext_or_key() -> None:
 
 
 def test_malformed_envelope_fails_without_exposing_sensitive_values() -> None:
-    key = b"secret-key-material-0123456789"
+    key = b"secret-key-material-0123456789ab"
     plaintext = b"private plaintext"
 
     with pytest.raises(DecryptionError) as exc_info:

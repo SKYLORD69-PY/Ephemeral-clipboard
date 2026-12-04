@@ -144,6 +144,6 @@ If a key confirmation fails, the client stops and sends no payload.
 
 ## Encrypted payload envelope
 
-The sender encrypts the plaintext with ChaCha20-Poly1305 using the 32-byte payload key derived by SPAKE2. A payload key is used for exactly one message. The 12-byte random nonce is prefixed to the ciphertext and 16-byte authentication tag; this combined byte string is base64-encoded into the `payload` field. The receiver splits off the nonce and decrypts the remaining ciphertext and tag.
+The sender encrypts the plaintext with ChaCha20-Poly1305 and the 32-byte payload key from SPAKE2. Each payload key encrypts exactly one message, so a random nonce is safe. The envelope is the 12-byte random nonce, then the ciphertext, then the 16-byte authentication tag. The sender base64-encodes the envelope into the `payload` field. The receiver takes the first 12 bytes as the nonce and decrypts the rest.
 
 Both sides use `eclip/v2/<nameplate>` as the associated data. This binds the encrypted payload to this protocol version and room nameplate. Decryption fails if the nonce, ciphertext, tag, protocol version, nameplate, or key has changed.
