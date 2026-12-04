@@ -1,4 +1,5 @@
 import ctypes
+import mmap
 import warnings
 
 import pytest
@@ -71,3 +72,42 @@ def test_failed_unlock_can_be_retried_after_zeroing(monkeypatch: pytest.MonkeyPa
     assert ctypes.string_at(address, len(b"secret-key")) == bytes(len(b"secret-key"))
     buffer.close()
     assert not buffer.is_locked
+
+
+def test_windows_shared_pages_are_unlocked_after_the_last_buffer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lock_calls: list[tuple[int, int]] = []
+    unlock_calls: list[tuple[int, int]] = []
+
+    class NativeFunction:
+        argtypes: object = None
+        restype: object = None
+
+        def __init__(self, result: int, calls: list[tuple[int, int]]) -> None:
+            self.result = result
+            self.calls = calls
+
+        def __call__(self, address: int, size: int) -> int:
+            self.calls.append((address, size))
+            return self.result
+
+    class Kernel:
+        VirtualLock = NativeFunction(1, lock_calls)
+        VirtualUnlock = NativeFunction(1, unlock_calls)
+
+    monkeypatch.setattr("sys.platform", "win32")
+    monkeypatch.setattr(
+        "ctypes.WinDLL",
+        lambda *args, **kwargs: Kernel,
+        raising=False,
+    )
+    monkeypatch.setattr(secure_mem, "_locked_page_references", {})
+    address = 0x1000
+
+    assert secure_mem._lock_memory(address, 8)
+    assert secure_mem._lock_memory(address + 16, 8)
+    assert secure_mem._unlock_memory(address, 8)
+    assert unlock_calls == []
+    assert secure_mem._unlock_memory(address + 16, 8)
+    assert unlock_calls == [(address, mmap.PAGESIZE)]
