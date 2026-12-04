@@ -9,12 +9,13 @@ from eclip.secure_mem import SecureBuffer
 
 def test_context_manager_zeroes_and_unlocks_buffer(monkeypatch: pytest.MonkeyPatch) -> None:
     unlocked: list[tuple[int, int]] = []
+
+    def record_unlock(address: int, size: int) -> bool:
+        unlocked.append((address, size))
+        return True
+
     monkeypatch.setattr(secure_mem, "_lock_memory", lambda address, size: True)
-    monkeypatch.setattr(
-        secure_mem,
-        "_unlock_memory",
-        lambda address, size: unlocked.append((address, size)) is None,
-    )
+    monkeypatch.setattr(secure_mem, "_unlock_memory", record_unlock)
     buffer = SecureBuffer(b"secret-key")
     address = ctypes.addressof(buffer._buffer)
 
