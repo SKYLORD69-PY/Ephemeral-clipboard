@@ -83,6 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser.add_argument(
         "--max-message", type=_positive(int), default=protocol.MAX_MESSAGE, help="In bytes."
     )
+    serve_parser.add_argument(
+        "--trust-proxy",
+        action="store_true",
+        help="Use X-Forwarded-For from a trusted reverse proxy.",
+    )
     return parser
 
 
@@ -116,7 +121,13 @@ def main(argv: Sequence[str] | None = None) -> None:
             else:
                 asyncio.run(receive_clipboard(code, args.relay))
         elif args.command == "serve":
-            relay = Relay(args.ttl, args.max_rooms, args.max_ip_connections, args.max_message)
+            relay = Relay(
+                args.ttl,
+                args.max_rooms,
+                args.max_ip_connections,
+                args.max_message,
+                trust_proxy=args.trust_proxy,
+            )
             asyncio.run(serve(args.host, args.port, relay))
     except ClientError as error:
         sys.exit(f"eclip: {error}")
