@@ -5,6 +5,10 @@
 <h1 align="center">Ephemeral Clipboard</h1>
 
 <p align="center">
+  <img src="assets/demo.gif" alt="Ephemeral Clipboard sending and receiving a secret in two terminals" width="720">
+</p>
+
+<p align="center">
   Send a secret from one computer to another. Read once, then gone.<br>
   End-to-end encrypted. The relay never sees your data.
 </p>
@@ -18,7 +22,7 @@
 
 ---
 
-> **Status:** In development. The end-to-end `send` and `receive` flow is available; native clipboard support and release packaging are still in progress. See [`docs/project-plan.md`](docs/project-plan.md).
+> **Status:** In development. The end-to-end flow, native clipboard support, and 30-second auto-clear are available. PyPI publication and release binaries are still in progress. See [`docs/project-plan.md`](docs/project-plan.md).
 
 ## Why
 
@@ -43,10 +47,12 @@ $ eclip receive 7-guitar-orbit
 # or, to keep the code out of your shell history and the process list:
 $ eclip receive
 Pairing code: 
-Received. Copied to the clipboard.
+Received. Copied to the clipboard; it will be cleared in 30 seconds if unchanged.
 ```
 
-That is all. The secret is now deleted from the relay.
+`eclip receive` waits 30 seconds, then clears the clipboard only if it still
+contains the received value. Copying anything else during that time leaves the
+new clipboard value untouched.
 
 ## Features
 
@@ -75,7 +81,17 @@ sequenceDiagram
 
 The full protocol is in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 
-## Install (planned)
+## Install
+
+The project is not published on PyPI yet. To install from a checkout:
+
+```sh
+python -m pip install build
+python -m build --wheel
+pipx install dist/ephemeral_clipboard-*.whl
+```
+
+Once published, install with:
 
 ```sh
 pipx install ephemeral-clipboard
@@ -85,7 +101,7 @@ Or download a binary from GitHub Releases.
 
 **Linux:** install `wl-clipboard` (Wayland) or `xclip` (X11).
 
-## Commands (planned)
+## Commands
 
 | Command | Description |
 | --- | --- |
@@ -94,6 +110,9 @@ Or download a binary from GitHub Releases.
 | `eclip send --stdin` | Read UTF-8 text from standard input |
 | `eclip receive --stdout <code>` | Write only the received text to standard output |
 | `eclip serve` | Run your own relay |
+
+Clipboard auto-clear applies only when receiving into the system clipboard;
+`--stdout` intentionally writes the value to the selected output stream instead.
 
 Use these flags for pipes or SSH sessions without a clipboard. For example,
 `cat secret.txt | eclip send --stdin` sends the file's text, and

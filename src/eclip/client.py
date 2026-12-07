@@ -5,17 +5,18 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import hmac
 import json
 import math
 import sys
 from typing import Any, BinaryIO, NoReturn
 from urllib.parse import urlparse
 
-import pyperclip
 import websockets
 from websockets.asyncio.client import ClientConnection
 
-from . import protocol
+from . import clipboard, protocol
+from .clipboard import ClipboardError
 from .crypto import DecryptionError, decrypt, encrypt
 from .pake import PakeKeys, PakeSession, Role
 from .wordlist import generate_code, parse_code
@@ -23,6 +24,7 @@ from .wordlist import generate_code, parse_code
 DEFAULT_RELAY_URL = "ws://127.0.0.1:8765"
 _ROOM_WAIT_SECONDS = 300
 _COUNTDOWN_INTERVAL = 1
+_CLIPBOARD_CLEAR_SECONDS = 30
 _NONCE_BYTES = 12
 _AUTH_TAG_BYTES = 16
 _LOCAL_RELAY_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -164,6 +166,24 @@ def _finish_session(session: PakeSession, peer_message: bytes) -> PakeKeys:
         raise ClientError("The relay sent invalid key-exchange data.") from None
 
 
+async def _clear_clipboard_after_delay(value: str) -> None:
+    await asyncio.sleep(_CLIPBOARD_CLEAR_SECONDS)
+    try:
+        current_value = clipboard.read_text()
+    except ClipboardError:
+        raise ClientError("Could not verify the clipboard value; it was not cleared.") from None
+
+    if not hmac.compare_digest(current_value.encode("utf-8"), value.encode("utf-8")):
+        print("Clipboard changed; leaving it untouched.")
+        return
+
+    try:
+        clipboard.clear_text()
+    except ClipboardError:
+        raise ClientError("Could not clear the received clipboard value.") from None
+    print("Clipboard cleared.")
+
+
 def _payload_message_size(plaintext_bytes: int) -> int:
     envelope_bytes = plaintext_bytes + _NONCE_BYTES + _AUTH_TAG_BYTES
     base64_bytes = 4 * ((envelope_bytes + 2) // 3)
@@ -194,8 +214,8 @@ async def send_clipboard(
     max_secret_bytes = _max_secret_bytes()
     if source is None:
         try:
-            plaintext = pyperclip.paste()
-        except pyperclip.PyperclipException:
+            plaintext = clipboard.read_text()
+        except ClipboardError:
             raise ClientError("Could not read the clipboard.") from None
         if not plaintext:
             raise ClientError("The clipboard is empty.")
@@ -356,12 +376,16 @@ async def receive_clipboard(
                             raise ClientError("Could not write to standard output.") from None
                         return
                     try:
-                        pyperclip.copy(plaintext)
-                    except pyperclip.PyperclipException:
+                        clipboard.write_text(plaintext)
+                    except ClipboardError:
                         raise ClientError(
                             "Could not write the received value to the clipboard."
                         ) from None
-                    print("Received. Copied to the clipboard.")
+                    print(
+                        f"Received. Copied to the clipboard; it will be cleared in "
+                        f"{_CLIPBOARD_CLEAR_SECONDS} seconds if unchanged."
+                    )
+                    await _clear_clipboard_after_delay(plaintext)
                     return
     except ClientError:
         raise

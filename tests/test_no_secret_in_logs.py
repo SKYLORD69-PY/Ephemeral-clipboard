@@ -8,7 +8,6 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 
-import pyperclip
 import pytest
 import pytest_asyncio
 
@@ -52,8 +51,8 @@ async def test_a_full_transfer_leaks_no_secret_key_or_code(
 ) -> None:
     relay, url = local_relay
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: SECRET)
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: SECRET)
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -108,8 +107,8 @@ async def test_the_code_is_printed_once_and_only_as_the_pairing_code(
 ) -> None:
     relay, url = local_relay
     copy_calls: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: "another secret")
-    monkeypatch.setattr(pyperclip, "copy", copy_calls.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "another secret")
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copy_calls.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",

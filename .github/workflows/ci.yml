@@ -11,6 +11,38 @@ permissions:
   contents: read
 
 jobs:
+  package:
+    name: Build wheel and install with pipx (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      PIPX_HOME: ${{ runner.temp }}/pipx-home
+      PIPX_BIN_DIR: ${{ runner.temp }}/pipx-bin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package build tools
+        run: python -m pip install build pipx
+
+      - name: Build wheel
+        run: python -m build --wheel
+
+      - name: Install built wheel with pipx
+        run: python -c "from pathlib import Path; import subprocess, sys; wheel = next(Path('dist').glob('*.whl')); subprocess.run([sys.executable, '-m', 'pipx', 'install', '--force', str(wheel)], check=True)"
+
+      - name: Add pipx application directory to PATH
+        run: python -c "import os; open(os.environ['GITHUB_PATH'], 'a').write(os.environ['PIPX_BIN_DIR'] + os.linesep)"
+
+      - name: Verify installed CLI
+        run: eclip --version
+
   test:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
