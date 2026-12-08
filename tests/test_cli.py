@@ -45,6 +45,24 @@ def test_invalid_receive_code_prints_a_safe_error() -> None:
         main(["receive", "not-a-code"])
 
 
+def test_ctrl_c_exits_cleanly_with_status_130(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import eclip.cli as cli
+
+    async def interrupt(*_args: object, **_kwargs: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "send_clipboard", interrupt)
+
+    with pytest.raises(SystemExit) as error:
+        cli.main(["send"])
+
+    assert error.value.code == 130
+    assert capsys.readouterr().err == "eclip: cancelled\n"
+
+
 def test_serve_limits_must_be_above_zero() -> None:
     for flag in ("--ttl", "--max-rooms", "--max-ip-connections", "--max-message"):
         with pytest.raises(SystemExit):
