@@ -119,18 +119,18 @@ Three weeks, one milestone each week. Each week ends with a working, tagged buil
 - [x] Word list and code generation (#8)
 - [x] SPAKE2 exchange, HKDF, key confirmation, ChaCha20-Poly1305 (#9, #10)
 - [x] `SecureBuffer` for the derived key, with tests (#11)
-- [x] `eclip send` and `eclip receive` (clipboard read and write through `pyperclip` for now) (#12)
+- [x] `eclip send` and `eclip receive` (#12)
 - [x] Malicious-relay tests: a recording relay cannot recover the code or the plaintext; a changed or replayed ciphertext fails (#13)
-- [ ] Property-based tests with `hypothesis` for the round trip and the protocol parser
+- [x] Property-based tests with `hypothesis` for the round trip and the protocol parser (#64)
 
 ### Week 3: Native clipboard and release (`v1.0.0`)
 
-- [ ] Windows clipboard through `ctypes` with history exclusion formats
-- [ ] Linux clipboard through `wl-copy` / `xclip` with the KDE password hint
-- [ ] Remove `pyperclip`; add auto-clear with value check
-- [ ] Dockerfile for the relay and a Caddy example for TLS
-- [ ] PyInstaller binaries and `pipx` install
-- [ ] README, threat model, comparison with magic-wormhole, demo GIF
+- [x] Windows clipboard through `ctypes` with history exclusion formats (#16)
+- [x] Linux clipboard through `wl-copy` / `xclip` with the KDE password hint on X11 (#17)
+- [x] Auto-clear after 30 seconds only when the clipboard value is unchanged (#18)
+- [x] Dockerfile for the relay and a Caddy example for TLS (#37)
+- [ ] PyInstaller binaries and `pipx` install (#20): `pipx` install is checked in CI; binaries wait for a test tag
+- [x] README, threat model, comparison with magic-wormhole, demo GIF (#22)
 - [ ] Go through the definition of done, then mark the repo complete
 
 ---

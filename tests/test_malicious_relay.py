@@ -3,7 +3,6 @@ import base64
 import json
 from collections.abc import AsyncIterator
 
-import pyperclip
 import pytest
 import pytest_asyncio
 from websockets.asyncio.server import ServerConnection
@@ -106,8 +105,8 @@ async def test_requirements_1_and_2_recording_relay_never_sees_secrets(
     clipboard = {"value": plaintext}
     key_material: list[bytes] = []
     original_copy_bytes = SecureBuffer.copy_bytes
-    monkeypatch.setattr(pyperclip, "paste", lambda: clipboard["value"])
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: clipboard["value"])
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -153,8 +152,8 @@ async def test_requirement_4_tampered_ciphertext_is_rejected(
 ) -> None:
     relay = TamperingRelay()
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: "TAMPER-SENTINEL")
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "TAMPER-SENTINEL")
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -182,8 +181,8 @@ async def test_requirement_4_replayed_ciphertext_is_rejected_in_new_session(
     relay = ReplayRelay()
     copied: list[str] = []
     clipboard = {"value": "FIRST-TRANSFER"}
-    monkeypatch.setattr(pyperclip, "paste", lambda: clipboard["value"])
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: clipboard["value"])
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",

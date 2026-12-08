@@ -3,7 +3,6 @@ import sys
 from collections.abc import AsyncIterator
 from io import BytesIO
 
-import pyperclip
 import pytest
 import pytest_asyncio
 
@@ -44,8 +43,8 @@ async def test_send_and_receive_round_trip_through_local_relay(
     relay, url = local_relay
     secret = "clipboard secret"
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: secret)
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: secret)
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -145,8 +144,8 @@ async def test_wrong_code_fails_without_sending_or_copying_payload(
     relay, url = local_relay
     copied: list[str] = []
     encrypted: list[bool] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: "do not send")
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "do not send")
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -196,7 +195,7 @@ async def test_missing_room_and_expired_room_have_clear_errors(
         await receive_clipboard("999-guitar-orbit", url)
 
     relay.ttl = 0.2
-    monkeypatch.setattr(pyperclip, "paste", lambda: "clipboard secret")
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "clipboard secret")
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -211,7 +210,7 @@ async def test_missing_room_and_expired_room_have_clear_errors(
 async def test_oversized_secret_is_rejected_before_connecting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(pyperclip, "paste", lambda: "a" * (70 * 1024))
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "a" * (70 * 1024))
 
     def unexpected_connect(*args: object, **kwargs: object) -> None:
         raise AssertionError("relay connection opened before size validation")
@@ -236,8 +235,8 @@ async def test_secret_just_below_limit_sends_through_local_relay(
     relay, url = local_relay
     secret = "a" * (_max_secret_bytes() - 1)
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: secret)
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: secret)
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -260,8 +259,8 @@ async def test_new_receiver_delivers_after_one_wrong_code(
     """#41 Done when: one wrong code, then the right code from a new receiver."""
     relay, url = local_relay
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "paste", lambda: "the secret")
-    monkeypatch.setattr(pyperclip, "copy", copied.append)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "the secret")
+    monkeypatch.setattr("eclip.client.clipboard.write_text", copied.append)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",
@@ -288,8 +287,8 @@ async def test_three_wrong_codes_in_total_close_the_room(
 ) -> None:
     """#41 Done when: the three-guess limit spans receivers."""
     relay, url = local_relay
-    monkeypatch.setattr(pyperclip, "paste", lambda: "the secret")
-    monkeypatch.setattr(pyperclip, "copy", lambda value: None)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "the secret")
+    monkeypatch.setattr("eclip.client.clipboard.write_text", lambda value: None)
     monkeypatch.setattr(
         "eclip.client.generate_code",
         lambda nameplate: f"{nameplate}-guitar-orbit",

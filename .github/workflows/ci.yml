@@ -11,6 +11,30 @@ permissions:
   contents: read
 
 jobs:
+  package:
+    name: Build wheel and install with pipx (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # The runner context is not allowed in job-level env, so the pipx folders are set here.
+      - name: Build the wheel, install it with pipx and run it
+        shell: bash
+        run: |
+          export PIPX_HOME="$RUNNER_TEMP/pipx-home" PIPX_BIN_DIR="$RUNNER_TEMP/pipx-bin"
+          python -m pip install build pipx
+          python -m build --wheel
+          python -m pipx install dist/*.whl
+          "$PIPX_BIN_DIR/eclip" --version
+
   test:
     name: ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}

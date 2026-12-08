@@ -10,9 +10,9 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
   "cryptography>=41",
-  "pyperclip>=1.9",
   "spake2>=0.9",
   "websockets>=14",
+  "python-xlib>=0.33; sys_platform == 'linux'",
 ]
 
 [project.optional-dependencies]
@@ -50,5 +50,5 @@ python_version = "3.11"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["spake2", "pyperclip"]
+module = ["spake2", "Xlib", "Xlib.*"]
 ignore_missing_imports = true
