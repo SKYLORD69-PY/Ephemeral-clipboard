@@ -126,10 +126,10 @@ Three weeks, one milestone each week. Each week ends with a working, tagged buil
 ### Week 3: Native clipboard and release (`v1.0.0`)
 
 - [x] Windows clipboard through `ctypes` with history exclusion formats (#16)
-- [x] Linux clipboard through `wl-copy` / `xclip` with the KDE password hint (#17)
+- [x] Linux clipboard through `wl-copy` / `xclip` with the KDE password hint on X11 (#17)
 - [x] Auto-clear after 30 seconds only when the clipboard value is unchanged (#18)
 - [x] Dockerfile for the relay and a Caddy example for TLS (#37)
-- [x] PyInstaller binaries and `pipx` install (#20)
+- [ ] PyInstaller binaries and `pipx` install (#20): `pipx` install is checked in CI; binaries wait for a test tag
 - [x] README, threat model, comparison with magic-wormhole, demo GIF (#22)
 - [ ] Go through the definition of done, then mark the repo complete
 

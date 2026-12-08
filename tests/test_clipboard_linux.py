@@ -6,10 +6,10 @@ from eclip.clipboard import ClipboardError
 from eclip.clipboard import linux as linux_clipboard
 
 
-def test_wayland_write_marks_clipboard_sensitive(
+def test_wayland_write_sends_text_on_stdin_without_capturing_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls: list[tuple[list[str], bytes | None]] = []
+    calls: list[tuple[list[str], bytes | None, int]] = []
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr("eclip.clipboard.linux.shutil.which", lambda tool: f"/bin/{tool}")
@@ -23,14 +23,20 @@ def test_wayland_write_marks_clipboard_sensitive(
         check: bool,
         timeout: int,
     ) -> subprocess.CompletedProcess[bytes]:
-        calls.append((args, input))
-        return subprocess.CompletedProcess(args, 0, stdout=b"--sensitive")
+        calls.append((args, input, stdout))
+        return subprocess.CompletedProcess(args, 0)
 
     monkeypatch.setattr("eclip.clipboard.linux.subprocess.run", run)
     linux_clipboard.write_text("demo secret")
 
-    assert calls[0][0] == ["/bin/wl-copy", "--help"]
-    assert calls[1] == (["/bin/wl-copy", "--sensitive"], b"demo secret")
+    # A captured stdout would hang: wl-copy's background server keeps the pipe open.
+    assert calls == [
+        (
+            ["/bin/wl-copy", "--type", "text/plain;charset=utf-8"],
+            b"demo secret",
+            subprocess.DEVNULL,
+        )
+    ]
 
 
 def test_wayland_read_preserves_newlines(monkeypatch: pytest.MonkeyPatch) -> None:

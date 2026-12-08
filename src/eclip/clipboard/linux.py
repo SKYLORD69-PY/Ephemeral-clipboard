@@ -87,14 +87,13 @@ def read_text() -> str:
 def write_text(value: str) -> None:
     tool = _session_tool()
     if tool == "wl-copy":
-        executable = _command("wl-copy")
-        help_text = _run([executable, "--help"])
-        if b"--sensitive" not in help_text:
-            raise ClipboardError(
-                "This wl-clipboard version cannot mark clipboard text as sensitive; "
-                "upgrade wl-clipboard."
-            )
-        _run([executable, "--sensitive"], input_data=value.encode("utf-8"))
+        # wl-copy forks a server that keeps its stdout open, so capturing it hangs
+        # until the timeout. wl-copy has no way to add the KDE hint (X11 only).
+        _run(
+            [_command("wl-copy"), "--type", "text/plain;charset=utf-8"],
+            input_data=value.encode("utf-8"),
+            capture_output=False,
+        )
     elif _is_kde_session():
         from .x11 import write_text as write_kde_x11
 

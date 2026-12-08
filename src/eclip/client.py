@@ -167,7 +167,14 @@ def _finish_session(session: PakeSession, peer_message: bytes) -> PakeKeys:
 
 
 async def _clear_clipboard_after_delay(value: str) -> None:
-    await asyncio.sleep(_CLIPBOARD_CLEAR_SECONDS)
+    try:
+        await asyncio.sleep(_CLIPBOARD_CLEAR_SECONDS)
+    finally:
+        # Ctrl+C cancels the wait: clear now instead of leaving the secret behind.
+        _clear_clipboard_if_unchanged(value)
+
+
+def _clear_clipboard_if_unchanged(value: str) -> None:
     try:
         current_value = clipboard.read_text()
     except ClipboardError:
@@ -385,9 +392,11 @@ async def receive_clipboard(
                         f"Received. Copied to the clipboard; it will be cleared in "
                         f"{_CLIPBOARD_CLEAR_SECONDS} seconds if unchanged."
                     )
-                    await _clear_clipboard_after_delay(plaintext)
-                    return
+                    break
     except ClientError:
         raise
     except (OSError, TimeoutError, websockets.exceptions.WebSocketException):
         raise ClientError("Could not complete the relay connection.") from None
+    # Only the clipboard path leaves the loop with break. Wait after the keys are
+    # zeroed and the relay connection is closed.
+    await _clear_clipboard_after_delay(plaintext)

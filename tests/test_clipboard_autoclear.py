@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 import eclip.client as client
@@ -58,3 +60,21 @@ async def test_auto_clear_surfaces_clipboard_read_failure(
 
     with pytest.raises(client.ClientError, match="not cleared"):
         await client._clear_clipboard_after_delay("secret")
+
+
+@pytest.mark.asyncio
+async def test_ctrl_c_during_the_wait_still_clears_matching_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cleared: list[bool] = []
+    monkeypatch.setattr(client, "_CLIPBOARD_CLEAR_SECONDS", 30)
+    monkeypatch.setattr("eclip.client.clipboard.read_text", lambda: "secret")
+    monkeypatch.setattr("eclip.client.clipboard.clear_text", lambda: cleared.append(True))
+
+    wait = asyncio.create_task(client._clear_clipboard_after_delay("secret"))
+    await asyncio.sleep(0)
+    wait.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await wait
+    assert cleared == [True]

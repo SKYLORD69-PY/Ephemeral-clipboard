@@ -59,7 +59,7 @@ new clipboard value untouched.
 - **Short, safe codes.** The code (`7-guitar-orbit`) is easy to read out. SPAKE2 key exchange makes a short code safe: each guess needs a live connection, and the room closes after 3 wrong codes.
 - **Zero-knowledge relay.** The relay forwards encrypted messages and keeps them in RAM only. It never gets the code, the key or the plaintext.
 - **Burn after reading.** The relay deletes the room after delivery, or after 5 minutes if nobody receives it.
-- **Clipboard hygiene.** The received value is cleared after 30 seconds, but only if it is still on the clipboard. On Windows and KDE, it is kept out of clipboard history.
+- **Clipboard hygiene.** The received value is cleared after 30 seconds, but only if it is still on the clipboard. On Windows and on KDE under X11, it is kept out of clipboard history.
 - **Key protection.** The derived key is held in locked memory and zeroed after use.
 - **Self-hostable relay.** Run `eclip serve`, or use the Docker image.
 
