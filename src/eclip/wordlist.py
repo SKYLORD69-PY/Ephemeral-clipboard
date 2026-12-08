@@ -58,7 +58,7 @@ def generate_code(nameplate: str | int) -> str:
 
 def parse_code(code: str) -> tuple[str, str, str]:
     """Return the nameplate and two words from a pairing code."""
-    match = _CODE_PATTERN.fullmatch(code)
+    match = _CODE_PATTERN.fullmatch(code.strip().lower())
     if match is None:
         raise ValueError("code must have the form '<nameplate>-<word>-<word>'")
 
