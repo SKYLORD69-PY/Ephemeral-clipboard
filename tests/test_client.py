@@ -1,6 +1,6 @@
 import asyncio
 import sys
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncIterator
 from io import BytesIO
 from typing import Any, cast
 
@@ -69,31 +69,20 @@ async def test_receiver_wait_uses_the_same_deadline_after_a_wrong_attempt(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    times = iter((0.0, 100.0))
-
-    class FakeLoop:
-        def time(self) -> float:
-            return next(times)
-
     async def receiver_ready(_websocket: ClientConnection) -> dict[str, Any]:
         return {"type": "receiver-ready"}
 
-    async def resolve_response(
-        response: Coroutine[Any, Any, dict[str, Any]], timeout: float
-    ) -> dict[str, Any]:
-        return await response
-
-    monkeypatch.setattr("eclip.client.asyncio.get_running_loop", lambda: FakeLoop())
     monkeypatch.setattr("eclip.client._receive_response", receiver_ready)
-    monkeypatch.setattr("eclip.client.asyncio.wait_for", resolve_response)
     websocket = cast(ClientConnection, object())
+    # A deadline 200 seconds away, as after a wrong attempt 100 seconds in.
+    deadline = asyncio.get_running_loop().time() + 200
 
-    await _wait_for_receiver(websocket, deadline=300)
-    await _wait_for_receiver(websocket, deadline=300)
+    await _wait_for_receiver(websocket, deadline)
+    await _wait_for_receiver(websocket, deadline)
 
     output = capsys.readouterr().out
-    assert "expires in 5:00" in output
-    assert "expires in 3:20" in output
+    assert output.count("expires in 3:20") == 2
+    assert "expires in 5:00" not in output
 
 
 @pytest.mark.asyncio
