@@ -153,7 +153,9 @@ Three weeks, one milestone each week. Each week ends with a working, tagged buil
 ephemeral-clipboard/
 ├── pyproject.toml
 ├── src/eclip/
+│   ├── __init__.py         # package version
 │   ├── cli.py              # send, receive, serve
+│   ├── client.py           # end-to-end sender and receiver
 │   ├── protocol.py         # version, error codes, message parser
 │   ├── pake.py             # SPAKE2, HKDF, key confirmation
 │   ├── crypto.py           # ChaCha20-Poly1305
@@ -161,21 +163,38 @@ ephemeral-clipboard/
 │   ├── wordlist.py         # code words
 │   ├── relay.py            # asyncio WebSocket relay, TTL, limits
 │   └── clipboard/
+│       ├── __init__.py     # platform dispatch
+│       ├── linux.py        # wl-copy / xclip, KDE hint
 │       ├── windows.py      # Win32 via ctypes, history exclusion
-│       └── linux.py        # wl-copy / xclip, KDE hint
+│       └── x11.py          # X11 owner for KDE's sensitive-content hint
+├── packaging/
+│   └── entrypoint.py       # PyInstaller executable entrypoint
 ├── tests/
 │   ├── test_relay.py
-│   ├── test_protocol.py
+│   ├── test_client.py
+│   ├── test_clipboard_autoclear.py
+│   ├── test_clipboard_linux.py
+│   ├── test_clipboard_windows.py
+│   ├── test_clipboard_x11.py
+│   ├── test_relay_tls.py
 │   ├── test_crypto.py
 │   ├── test_secure_mem.py
-│   └── test_malicious_relay.py
+│   ├── test_wordlist.py
+│   └── ...
+├── .github/workflows/
+│   ├── ci.yml
+│   ├── hidden-text.yml
+│   ├── ping-watcher.yml
+│   └── release.yml
 ├── deploy/
 │   ├── Dockerfile
 │   └── Caddyfile
 ├── docs/
 │   ├── PROTOCOL.md
 │   └── threat-model.md
-└── assets/logo.png
+└── assets/
+    ├── demo.gif
+    └── logo.png
 ```
 
 ---

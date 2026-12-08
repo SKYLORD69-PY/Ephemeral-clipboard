@@ -33,14 +33,19 @@ def test_parse_code_returns_nameplate_and_words() -> None:
 
 @pytest.mark.parametrize(
     "code",
+    ("7-Guitar-Orbit", " 7-guitar-orbit ", "7-guitar-orbit\n"),
+)
+def test_parse_code_normalizes_case_and_outer_whitespace(code: str) -> None:
+    assert wordlist.parse_code(code) == ("7", "guitar", "orbit")
+
+
+@pytest.mark.parametrize(
+    "code",
     (
         "7-guitar-unknown",
         "guitar-orbit",
         "7-guitar",
         "7-guitar-orbit-extra",
-        "7-guitar-orbit ",
-        " 7-guitar-orbit",
-        "7-Guitar-orbit",
         "0-guitar-orbit",
         "07-guitar-orbit",
     ),

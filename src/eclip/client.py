@@ -132,9 +132,8 @@ async def _receive_payload(websocket: ClientConnection, expected_type: str) -> b
         raise ClientError("The relay returned invalid encoded data.") from None
 
 
-async def _wait_for_receiver(websocket: ClientConnection) -> None:
+async def _wait_for_receiver(websocket: ClientConnection, deadline: float) -> None:
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + _ROOM_WAIT_SECONDS
     try:
         while True:
             remaining = deadline - loop.time()
@@ -268,11 +267,12 @@ async def send_clipboard(
 
             print(f"Code: {code}")
 
+            deadline = asyncio.get_running_loop().time() + _ROOM_WAIT_SECONDS
             while True:
                 # Wait inside the loop: after a failed attempt the receiver
                 # disconnects, the relay keeps the room, and the next receiver
                 # triggers another `receiver-ready`.
-                await _wait_for_receiver(websocket)
+                await _wait_for_receiver(websocket, deadline)
 
                 session = PakeSession(code, Role.SENDER)
                 await _send_payload(websocket, "pake", session.start())

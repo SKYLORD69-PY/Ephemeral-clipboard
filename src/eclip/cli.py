@@ -131,6 +131,9 @@ def main(argv: Sequence[str] | None = None) -> None:
             asyncio.run(serve(args.host, args.port, relay))
     except ClientError as error:
         sys.exit(f"eclip: {error}")
+    except KeyboardInterrupt:
+        print("eclip: cancelled", file=sys.stderr)
+        raise SystemExit(130) from None
 
 
 if __name__ == "__main__":

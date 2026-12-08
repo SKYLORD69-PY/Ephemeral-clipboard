@@ -2,15 +2,18 @@ import asyncio
 import sys
 from collections.abc import AsyncIterator
 from io import BytesIO
+from typing import Any, cast
 
 import pytest
 import pytest_asyncio
+from websockets.asyncio.client import ClientConnection
 
 from eclip import protocol
 from eclip.client import (
     ClientError,
     _max_secret_bytes,
     _payload_message_size,
+    _wait_for_receiver,
     receive_clipboard,
     send_clipboard,
 )
@@ -59,6 +62,27 @@ async def test_send_and_receive_round_trip_through_local_relay(
     assert relay.rooms == {}
     output = capsys.readouterr()
     assert secret not in output.out + output.err
+
+
+@pytest.mark.asyncio
+async def test_receiver_wait_uses_the_same_deadline_after_a_wrong_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    async def receiver_ready(_websocket: ClientConnection) -> dict[str, Any]:
+        return {"type": "receiver-ready"}
+
+    monkeypatch.setattr("eclip.client._receive_response", receiver_ready)
+    websocket = cast(ClientConnection, object())
+    # A deadline 200 seconds away, as after a wrong attempt 100 seconds in.
+    deadline = asyncio.get_running_loop().time() + 200
+
+    await _wait_for_receiver(websocket, deadline)
+    await _wait_for_receiver(websocket, deadline)
+
+    output = capsys.readouterr().out
+    assert output.count("expires in 3:20") == 2
+    assert "expires in 5:00" not in output
 
 
 @pytest.mark.asyncio
