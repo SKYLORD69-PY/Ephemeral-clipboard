@@ -1,16 +1,19 @@
 import asyncio
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from io import BytesIO
+from typing import Any, cast
 
 import pytest
 import pytest_asyncio
+from websockets.asyncio.client import ClientConnection
 
 from eclip import protocol
 from eclip.client import (
     ClientError,
     _max_secret_bytes,
     _payload_message_size,
+    _wait_for_receiver,
     receive_clipboard,
     send_clipboard,
 )
@@ -59,6 +62,38 @@ async def test_send_and_receive_round_trip_through_local_relay(
     assert relay.rooms == {}
     output = capsys.readouterr()
     assert secret not in output.out + output.err
+
+
+@pytest.mark.asyncio
+async def test_receiver_wait_uses_the_same_deadline_after_a_wrong_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    times = iter((0.0, 100.0))
+
+    class FakeLoop:
+        def time(self) -> float:
+            return next(times)
+
+    async def receiver_ready(_websocket: ClientConnection) -> dict[str, Any]:
+        return {"type": "receiver-ready"}
+
+    async def resolve_response(
+        response: Coroutine[Any, Any, dict[str, Any]], timeout: float
+    ) -> dict[str, Any]:
+        return await response
+
+    monkeypatch.setattr("eclip.client.asyncio.get_running_loop", lambda: FakeLoop())
+    monkeypatch.setattr("eclip.client._receive_response", receiver_ready)
+    monkeypatch.setattr("eclip.client.asyncio.wait_for", resolve_response)
+    websocket = cast(ClientConnection, object())
+
+    await _wait_for_receiver(websocket, deadline=300)
+    await _wait_for_receiver(websocket, deadline=300)
+
+    output = capsys.readouterr().out
+    assert "expires in 5:00" in output
+    assert "expires in 3:20" in output
 
 
 @pytest.mark.asyncio
