@@ -19,9 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a hidden-text check for pull requests
   ([#58](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/58),
   [#60](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/60)).
-
-### Changed
-
 - Add pairing words, SPAKE2 key exchange and confirmation, authenticated payload
   encryption, and locked key memory
   ([#29](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/29),
@@ -34,24 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#52](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/52),
   [#56](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/56),
   [#75](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/75)).
+- Add property-based and malicious-relay tests, WSS transport tests, and the
+  threat model
+  ([#38](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/38),
+  [#40](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/40),
+  [#64](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/64),
+  [#75](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/75)).
+
+### Changed
+
 - Warn when using an unencrypted remote relay, support `ECLIP_RELAY`, and reject
   oversized input before creating a room
   ([#50](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/50),
   [#53](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/53),
   [#59](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/59)).
-- Add Docker/Windows/Linux CI, property-based and malicious-relay tests, WSS
-  transport tests, and security-threat documentation
-  ([#27](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/27),
-  [#38](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/38),
-  [#40](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/40),
-  [#64](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/64),
-  [#75](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/75)).
-- Correct protocol documentation, clipboard/client behavior, CLI cancellation,
-  sender timeout handling, and project layout
-  ([#34](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/34),
-  [#51](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/51),
-  [#62](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/62),
-  [#75](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/75)).
 - Improve relay/client security coverage and relay deployment health checks
   ([#57](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/57),
   [#63](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/63)).
@@ -62,6 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [#55](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/55),
   [#61](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/61),
   [#65](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/65)).
+
+### Fixed
+
+- Fix protocol documentation, clipboard/client behavior, CLI cancellation,
+  sender timeout handling, and project layout
+  ([#34](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/34),
+  [#51](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/51),
+  [#62](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/62),
+  [#75](https://github.com/The-Pulse-Engine/Ephemeral-clipboard/pull/75)).
 
 ## [0.1.0] - 2026-11-26
 
